@@ -1,0 +1,8 @@
+{
+    "events": [
+      {"driver_id": "driver-001", "local_id": 1, "ts": "2026-11-22T10:00:00Z", "state": "drowsy", "level_from": 0, "level_to": 1, "lat": 36.8065, "lon": 10.1815},
+      {"driver_id": "driver-001", "local_id": 2, "ts": "2026-11-22T10:00:20Z", "state": "drowsy", "level_from": 1, "level_to": 2, "lat": 36.8070, "lon": 10.1820},
+      {"driver_id": "driver-001", "local_id": 3, "ts": "2026-11-22T10:00:40Z", "state": "drowsy", "level_from": 2, "level_to": 3, "lat": 36.8075, "lon": 10.1825},
+      {"driver_id": "driver-001", "local_id": 4, "ts": "2026-11-22T10:01:00Z", "state": "vehicle_stopped", "level_from": 3, "level_to": 4, "lat": 36.8080, "lon": 10.1830}
+    ]
+  }
