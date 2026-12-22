@@ -2,10 +2,10 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import (Column, DateTime, Float, Integer, MetaData, String, Table,
-                        UniqueConstraint, create_engine)
+                        UniqueConstraint, create_engine,select)
 from sqlalchemy.dialects import postgresql, sqlite
 
 engine = create_engine(os.getenv("DATABASE_URL", "sqlite:///./events.db"), pool_pre_ping=True)
@@ -46,7 +46,7 @@ class Event(BaseModel):
 class Batch(BaseModel):
     events: list[Event] = Field(min_length=1, max_length=500)
 
-
+# --- issue 2 : POST /events ---
 @app.post("/events")
 def post_events(batch: Batch):
     insert = (postgresql if engine.dialect.name == "postgresql" else sqlite).insert
@@ -58,3 +58,12 @@ def post_events(batch: Batch):
             if conn.execute(stmt).first():  # a row comes back only if it was really inserted
                 inserted += 1
     return {"received": len(batch.events), "inserted": inserted, "duplicates": len(batch.events) - inserted}
+
+# --- issue 3 : GET /events ---
+@app.get("/events")
+def list_events(limit: int = Query(50, ge=1, le=500), driver_id: str | None = None):
+    query = select(events).order_by(events.c.ts.desc(), events.c.id.desc()).limit(limit)
+    if driver_id:
+        query = query.where(events.c.driver_id == driver_id)
+    with engine.connect() as conn:
+        return [dict(row._mapping) for row in conn.execute(query)]
