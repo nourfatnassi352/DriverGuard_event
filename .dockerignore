@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.pyc
+.env
+*.db
+tests
+docs
+k8s
+grafana
+scripts
+*.md
