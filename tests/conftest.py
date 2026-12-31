@@ -3,7 +3,8 @@ import tempfile
 
 # Must be set BEFORE importing the app (the engine is created at import time).
 DB_FILE = os.path.join(tempfile.mkdtemp(), "test_events.db")
-os.environ["DATABASE_URL"] = f"sqlite:///{DB_FILE}"
+# TEST_DATABASE_URL lets the CI run the same tests on PostgreSQL (use an empty test database: it is wiped).
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{DB_FILE}"
 os.environ["API_KEY"] = "test-key"
 
 import pytest  # noqa: E402
