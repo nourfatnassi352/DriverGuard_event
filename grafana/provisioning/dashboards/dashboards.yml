@@ -1,0 +1,7 @@
+apiVersion: 1
+
+providers:
+  - name: DriverGuard
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
