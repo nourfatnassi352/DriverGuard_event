@@ -6,6 +6,7 @@ DB_FILE = os.path.join(tempfile.mkdtemp(), "test_events.db")
 # TEST_DATABASE_URL lets the CI run the same tests on PostgreSQL (use an empty test database: it is wiped).
 os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{DB_FILE}"
 os.environ["API_KEY"] = "test-key"
+os.environ["TRACING"] = "off"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
