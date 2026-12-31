@@ -9,6 +9,8 @@ from sqlalchemy import (Column, DateTime, Float, Integer, MetaData, String, Tabl
                         UniqueConstraint, create_engine, select, text)
 from sqlalchemy.dialects import postgresql, sqlite
 
+from app.observability import EVENTS, setup_observability
+
 engine = create_engine(os.getenv("DATABASE_URL", "sqlite:///./events.db"), pool_pre_ping=True)
 metadata = MetaData()
 events = Table(
@@ -31,6 +33,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="DriverGuard Events API", lifespan=lifespan)
+setup_observability(app)
 
 
 class Event(BaseModel):
@@ -66,7 +69,10 @@ def post_events(batch: Batch):
                 index_elements=["driver_id", "local_id"]).returning(events.c.id)
             if conn.execute(stmt).first():  # a row comes back only if it was really inserted
                 inserted += 1
-    return {"received": len(batch.events), "inserted": inserted, "duplicates": len(batch.events) - inserted}
+    duplicates = len(batch.events) - inserted
+    EVENTS.labels("inserted").inc(inserted)
+    EVENTS.labels("duplicate").inc(duplicates)
+    return {"received": len(batch.events), "inserted": inserted, "duplicates": duplicates}
 
 
 # --- issue 3 : GET /events ---
