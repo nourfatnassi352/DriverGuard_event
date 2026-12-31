@@ -1,3 +1,4 @@
+import json
 import os
 import time
 
@@ -17,19 +18,31 @@ if os.getenv("TRACING", "on").lower() != "off":  # FastAPI creates the spans, we
         formatter=lambda span: span.to_json(indent=None) + "\n")))
 
 
+def log_request(request: Request, status: int, duration: float, error: str | None) -> None:
+    level = "ERROR" if status >= 500 else "WARNING" if status >= 400 else "INFO"
+    trace_id = trace.format_trace_id(trace.get_current_span().get_span_context().trace_id)
+    print(json.dumps({"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "level": level,
+                      "message": "request", "method": request.method, "path": request.url.path, "status": status,
+                      "duration_ms": round(duration * 1000, 2), "trace_id": trace_id, "error": error}), flush=True)
+
+
 def setup_observability(app: FastAPI) -> None:
     @app.middleware("http")
     async def observe(request: Request, call_next):
-        start, status = time.perf_counter(), 500  # 500 stays if the route crashes
+        start, status, error = time.perf_counter(), 500, None  # 500 stays if the route crashes
         try:
             response = await call_next(request)
             status = response.status_code
             return response
+        except Exception as exc:
+            error = type(exc).__name__
+            raise
         finally:
             duration = time.perf_counter() - start
             route = getattr(request.scope.get("route"), "path", "unmatched")
             REQUESTS.labels(request.method, route, status).inc()
             LATENCY.labels(request.method, route).observe(duration)
+            log_request(request, status, duration, error)
 
     @app.get("/metrics", include_in_schema=False)
     def metrics() -> Response:
