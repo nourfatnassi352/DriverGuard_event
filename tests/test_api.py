@@ -71,3 +71,11 @@ def test_list_limit_filter_and_order(client, headers):
 def test_limit_is_bounded(client, headers):
     assert client.get("/events?limit=0", headers=headers).status_code == 422
     assert client.get("/events?limit=100000", headers=headers).status_code == 422
+
+
+
+
+def test_dangerous_values_are_rejected(client, headers):
+    assert client.get("/events", params={"driver_id": "\x00"}, headers=headers).status_code == 422
+    bad = {**make_event(1), "local_id": 2**31}
+    assert client.post("/events", json={"events": [bad]}, headers=headers).status_code == 422 
