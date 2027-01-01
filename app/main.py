@@ -28,7 +28,10 @@ events = Table(
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    metadata.create_all(engine)   # creates the table if it does not exist
+    with engine.begin() as conn:  # the lock makes the replicas create the table one after the other
+        if engine.dialect.name == "postgresql":
+            conn.execute(text("SELECT pg_advisory_xact_lock(4217)"))
+        metadata.create_all(conn)
     yield
 
 
