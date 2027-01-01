@@ -37,13 +37,14 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="DriverGuard Events API", lifespan=lifespan)
 setup_observability(app)
+TEXT = r"^[\w.-]+$"  # letters, digits, "_", "." and "-" only
 
 
 class Event(BaseModel):
-    driver_id: str = Field(min_length=1, max_length=64)
-    local_id: int = Field(ge=0)
+    driver_id: str = Field(max_length=64, pattern=TEXT)
+    local_id: int = Field(ge=0, le=2_147_483_647)
     ts: datetime
-    state: str = Field(min_length=1, max_length=32)
+    state: str = Field(max_length=32, pattern=TEXT)
     level_from: int = Field(ge=0, le=4)
     level_to: int = Field(ge=0, le=4)
     lat: float = Field(ge=-90, le=90)
@@ -80,7 +81,7 @@ def post_events(batch: Batch):
 
 # --- issue 3 : GET /events ---
 @app.get("/events", dependencies=[Depends(require_key)])
-def list_events(limit: int = Query(50, ge=1, le=500), driver_id: str | None = None):
+def list_events(limit: int = Query(50, ge=1, le=500), driver_id: str | None = Query(None, pattern=TEXT)):
     query = select(events).order_by(events.c.ts.desc(), events.c.id.desc()).limit(limit)
     if driver_id:
         query = query.where(events.c.driver_id == driver_id)
