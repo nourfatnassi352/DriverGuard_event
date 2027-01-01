@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -44,7 +45,7 @@ jobs:
 
       - name: Tests on PostgreSQL
         env:
-          TEST_DATABASE_URL: "postgresql+psycopg://test:test@localhost:5432/test"
+          TEST_DATABASE_URL: postgresql+psycopg://test:test@localhost:5432/test
         run: python -m pytest -q
 
   sast:
@@ -81,3 +82,39 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t driverguard-events-api:local .
+
+      - name: Trivy scan
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/out" \
+            aquasec/trivy:0.77.0 image \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            --output /out/trivy-report.txt \
+            driverguard-events-api:local
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report
+          path: trivy-report.txt
+
+      - name: Log in to Docker Hub
+        if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publish image
+        if: github.ref == 'refs/heads/main'
+        env:
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/driverguard-events-api
+        run: |
+          docker tag driverguard-events-api:local "$IMAGE:latest"
+          docker tag driverguard-events-api:local "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"

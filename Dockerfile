@@ -9,7 +9,8 @@ WORKDIR /app
 
 # 1) Dependencies first: this layer is cached as long as requirements.txt does not change
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# setuptools and wheel are not needed to run the API and carry known vulnerabilities (found by Trivy)
+RUN pip install --no-cache-dir -r requirements.txt && pip uninstall -y setuptools wheel
 
 # 2) Then the code (changes often -> last layers)
 COPY app ./app
